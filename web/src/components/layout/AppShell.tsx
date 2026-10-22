@@ -10,10 +10,21 @@ import { t } from "@/lib/i18n";
 import type { NombreIcono } from "@/components/ui/Icono";
 
 const ENLACES: { href: string; clave: string; icono: NombreIcono }[] = [
-  { href: "/buscar", clave: "menu.buscar", icono: "buscar" },
+  // La portada es el buscador: el menú lleva al formulario, no a la
+  // página de resultados, que solo tiene sentido con una búsqueda hecha.
+  { href: "/", clave: "menu.buscar", icono: "buscar" },
   { href: "/listas", clave: "menu.listas", icono: "listas" },
   { href: "/perfil", clave: "menu.perfil", icono: "perfil" },
 ];
+
+/** Si un enlace del menú está activo en la ruta actual. */
+function esActivo(href: string, pathname: string): boolean {
+  if (href === "/") {
+    // La portada y sus resultados (búsqueda) son la misma sección.
+    return pathname === "/" || pathname.startsWith("/buscar");
+  }
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 /** Clase del enlace de navegación, con o sin estado activo. */
 function claseEnlace(activo: boolean) {
@@ -53,8 +64,7 @@ export function AppShell({
       </p>
       <ul className="space-y-0.5">
         {ENLACES.map((enlace) => {
-          const activo =
-            pathname === enlace.href || pathname.startsWith(`${enlace.href}/`);
+          const activo = esActivo(enlace.href, pathname);
           return (
             <li key={enlace.href}>
               <Link

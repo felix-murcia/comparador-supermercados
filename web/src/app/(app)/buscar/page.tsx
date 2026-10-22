@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+
 import { VistaBusqueda } from "@/components/buscador/VistaBusqueda";
 import { llamarApiServidor } from "@/lib/api";
 import { FILTROS_INICIALES } from "@/lib/filtros";
@@ -70,6 +72,13 @@ export default async function PaginaBuscar({ searchParams }: Props) {
   const cadenas = (searchParams.cadenas ?? "").split(",").filter(Boolean);
   const job = searchParams.job ?? null;
   const cacheHit = searchParams.cache === "1";
+
+  // Sin consulta ni job no hay nada que mostrar: esta página es el
+  // resultado de una búsqueda, no el buscador. Se vuelve a la portada, que
+  // es donde está el formulario (y de donde se llega desde el menú).
+  if (!consulta && !job) {
+    redirect("/");
+  }
 
   // Los resultados se cargan en el servidor para que las cards lleguen en el HTML.
   const resultados = await cargarResultados(consulta, cadenas);
