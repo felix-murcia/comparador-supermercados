@@ -42,7 +42,8 @@
     "error": "No se pudo lanzar la búsqueda. Inténtalo de nuevo.",
     "error_busqueda": "La búsqueda ha fallado. Vuelve a intentarlo.",
     "error_resultados": "No se pudieron cargar los resultados.",
-    "buscando_en": "Buscando en {cadenas}…"
+    "buscando_en": "Buscando en {cadenas}…",
+    "error_busqueda_no_reintentable": "Ahora mismo no se puede buscar: el proveedor de precios ha rechazado la petición. Vuelve a intentarlo más tarde."
   },
   "producto": {
     "no_encontrado": "No hemos encontrado ese producto",

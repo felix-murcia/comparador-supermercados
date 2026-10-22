@@ -152,6 +152,8 @@ class RepositorioBusquedas(Protocol):
         estado: EstadoBusqueda,
         progreso: int,
         completado_en: datetime | None = None,
+        motivo: str | None = None,
+        reintentable: bool | None = None,
     ) -> Busqueda | None: ...
 
 

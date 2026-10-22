@@ -52,15 +52,21 @@ class ProcesarBusqueda:
         cadenas = busqueda.cadenas
         total = max(len(cadenas), 1)
         guardados = 0
+        motivos: list[str] = []
+        reintentable = True
 
-        async def _procesar(cadena: str) -> bool:
+        async def _procesar(cadena: str) -> ResultadoBusqueda:
             return await self._procesar_cadena(busqueda.query, cadena)
 
         pendientes = {asyncio.create_task(_procesar(cadena)) for cadena in cadenas}
         for terminadas, tarea in enumerate(asyncio.as_completed(pendientes), start=1):
             try:
-                if await tarea:
+                resultado = await tarea
+                if resultado.guardado:
                     guardados += 1
+                else:
+                    motivos.extend(resultado.motivos)
+                    reintentable = reintentable and resultado.reintentable
             except Exception as error:  # noqa: BLE001 - una cadena no tumba el job
                 logger.warning(
                     "Fallo inesperado procesando una cadena: %s", type(error).__name__
@@ -70,12 +76,21 @@ class ProcesarBusqueda:
             )
 
         estado: EstadoBusqueda = "completada" if guardados else "fallida"
+        # El motivo viaja al job para que la interfaz pueda decir por qué
+        # falló: hay fallos en los que reintentar no sirve de nada.
         await self._repositorio_busquedas.actualizar_estado(
-            busqueda.id, estado, 100, completado_en=datetime.now(UTC)
+            busqueda.id,
+            estado,
+            100,
+            completado_en=datetime.now(UTC),
+            motivo=motivos[0] if motivos else None,
+            reintentable=reintentable if motivos else None,
         )
         return estado
 
-    async def _procesar_cadena(self, query: str, cadena: str) -> bool:
+    async def _procesar_cadena(
+        self, query: str, cadena: str
+    ) -> ResultadoBusqueda:
         try:
             resultado = await self._buscar(query, cadena)
         except Exception as error:  # noqa: BLE001 - una cadena no tumba el job
@@ -83,7 +98,7 @@ class ProcesarBusqueda:
                 "Fallo al procesar %s en %s: %s", query, cadena, type(error).__name__
             )
             await self._registrar(cadena, "rechazado", None, (MOTIVO_ERROR_WORKER,))
-            return False
+            return ResultadoBusqueda(estado="rechazado", motivos=(MOTIVO_ERROR_WORKER,))
 
         await self._registrar(
             cadena,
@@ -98,7 +113,7 @@ class ProcesarBusqueda:
                 cadena,
                 ", ".join(resultado.motivos) or "sin motivos",
             )
-        return resultado.guardado
+        return resultado
 
     async def _registrar(
         self,

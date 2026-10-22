@@ -168,4 +168,6 @@ async def estado_busqueda(
         progreso=job.progreso,
         resultados_parciales=[_resultado_json(r) for r in resultados],
         completado_en=job.completado_en,
+        motivo=job.motivo,
+        reintentable=job.reintentable,
     )

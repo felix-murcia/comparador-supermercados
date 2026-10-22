@@ -56,6 +56,8 @@ class SQLAlchemyRepositorioBusquedas:
         estado: EstadoBusqueda,
         progreso: int,
         completado_en: datetime | None = None,
+        motivo: str | None = None,
+        reintentable: bool | None = None,
     ) -> Busqueda | None:
         modelo = await self._session.get(BusquedaModelo, busqueda_id)
         if modelo is None:
@@ -64,6 +66,10 @@ class SQLAlchemyRepositorioBusquedas:
         modelo.progreso = progreso
         if completado_en is not None:
             modelo.completado_en = completado_en
+        if motivo is not None:
+            modelo.motivo = motivo
+        if reintentable is not None:
+            modelo.reintentable = reintentable
         await self._session.flush()
         await self._session.refresh(modelo)
         return busqueda_desde_modelo(modelo)
