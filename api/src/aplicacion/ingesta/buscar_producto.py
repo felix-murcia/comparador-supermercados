@@ -45,6 +45,9 @@ class ResultadoBusqueda:
     producto_cadena_id: UUID | None = None
     precio_id: UUID | None = None
     motivos: tuple[str, ...] = ()
+    # False cuando el fallo no se arregla reintentando (por ejemplo, el
+    # proveedor de precios ha rechazado la petición por presupuesto).
+    reintentable: bool = True
 
     @property
     def guardado(self) -> bool:
@@ -110,7 +113,9 @@ class BuscarProducto:
             except ErrorProductor as error:
                 if not error.reintentable or pasada + 1 >= self._max_pasadas:
                     return ResultadoBusqueda(
-                        estado="rechazado", motivos=(error.motivo,)
+                        estado="rechazado",
+                        motivos=(error.motivo,),
+                        reintentable=error.reintentable,
                     )
                 logger.info(
                     "El productor falló (pasada %s de %s): %s",

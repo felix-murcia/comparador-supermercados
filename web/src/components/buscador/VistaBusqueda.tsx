@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CampoBusqueda } from "@/components/buscador/CampoBusqueda";
 import { IndicadorBusqueda } from "@/components/buscador/IndicadorBusqueda";
@@ -26,7 +26,7 @@ type Props = {
   filtrosIniciales?: Filtros;
 };
 
-type Estado = "progreso" | "resultados" | "fallida";
+type Estado = "progreso" | "resultados" | "sin-resultados" | "fallida";
 
 const INTERVALO_MS = 1500;
 
@@ -46,12 +46,20 @@ export function VistaBusqueda({
   const [consulta, setConsulta] = useState(consultaInicial);
   const [cadenas, setCadenas] = useState<string[]>(cadenasIniciales);
   const [estado, setEstado] = useState<Estado>(
-    cacheHit ? "resultados" : "progreso",
+    cacheHit || resultadosIniciales.length > 0 ? "resultados" : "progreso",
   );
   const [resultados, setResultados] =
     useState<ResultadoComparacion[]>(resultadosIniciales);
   const [filtros, setFiltros] = useState<Filtros>(filtrosIniciales);
   const [error, setError] = useState<string | null>(null);
+  // Motivo del fallo del job y si tiene sentido reintentarlo: hay fallos
+  // en los que reintentar no arregla nada (por ejemplo, el proveedor ha
+  // agotado su presupuesto).
+  const [fallo, setFallo] = useState<{ reintentable: boolean } | null>(null);
+  // Los resultados que trajo el servidor al abrir la página. Se guardan en
+  // un ref porque no deben reiniciar el efecto de seguimiento: si el
+  // servidor los recarga, el efecto se volvería a lanzar.
+  const resultadosInicialesRef = useRef(resultadosIniciales);
 
   const puedeBuscar = consulta.trim().length > 0 && cadenas.length > 0;
   const visibles = useMemo(
@@ -83,7 +91,13 @@ export function VistaBusqueda({
       return;
     }
     if (!job) {
-      setEstado("fallida");
+      // No hay job que seguir. Si el servidor ya trajo resultados se
+      // muestran; si no, la búsqueda no llegó a lanzarse (por ejemplo, se
+      // abrió `/buscar` a mano). El estado "fallida" queda para un job que
+      // de verdad falla, no para una búsqueda que nunca empezó.
+      setEstado(
+        resultadosInicialesRef.current.length > 0 ? "resultados" : "sin-resultados",
+      );
       return;
     }
 
@@ -124,6 +138,7 @@ export function VistaBusqueda({
           return;
         }
         if (datos.estado === "fallida") {
+          setFallo({ reintentable: datos.reintentable !== false });
           setEstado("fallida");
           return;
         }
@@ -226,7 +241,9 @@ export function VistaBusqueda({
     return (
       <section className="mx-auto max-w-lectura text-center">
         <p role="alert" className="text-sm text-error">
-          {t("buscar.error_busqueda")}
+          {fallo?.reintentable === false
+            ? t("buscar.error_busqueda_no_reintentable")
+            : t("buscar.error_busqueda")}
         </p>
         <button
           type="button"

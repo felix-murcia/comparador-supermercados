@@ -57,3 +57,6 @@ class Busqueda:
     usuario_id: UUID | None = None
     provincia: str | None = None
     completado_en: datetime | None = None
+    # Motivo del fallo y si conviene reintentarlo (ver `ADR-028`).
+    motivo: str | None = None
+    reintentable: bool | None = None

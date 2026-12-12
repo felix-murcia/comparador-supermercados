@@ -22,6 +22,7 @@ from src.dominio.ingesta.entidades import (
 class BusquedasFake:
     def __init__(self) -> None:
         self.estados: list[tuple[Any, EstadoBusqueda, int]] = []
+        self.motivos: list[tuple[EstadoBusqueda, str | None, bool | None]] = []
 
     async def crear(self, datos: Any) -> Busqueda:  # pragma: no cover - no se usa
         raise NotImplementedError
@@ -40,8 +41,11 @@ class BusquedasFake:
         estado: EstadoBusqueda,
         progreso: int,
         completado_en: datetime | None = None,
+        motivo: str | None = None,
+        reintentable: bool | None = None,
     ) -> Busqueda | None:
         self.estados.append((busqueda_id, estado, progreso))
+        self.motivos.append((estado, motivo, reintentable))
         return None
 
 
@@ -183,3 +187,58 @@ async def test_el_job_sin_cadenas_se_cierra_como_fallida() -> None:
 
     assert estado == "fallida"
     assert repositorio.estados[-1][2] == 100
+
+
+@pytest.mark.asyncio
+async def test_el_job_guarda_el_motivo_del_fallo() -> None:
+    """Si la búsqueda falla, el job guarda por qué y si conviene reintentarla.
+
+    Sin esto, la interfaz solo puede decir «vuelve a intentarlo», aunque el
+    fallo no se arregle reintentando (por ejemplo, presupuesto agotado).
+    """
+    repositorio = BusquedasFake()
+
+    async def buscar(query: str, cadena: str) -> ResultadoBusqueda:
+        return ResultadoBusqueda(
+            estado="rechazado",
+            motivos=("error del proveedor de LLM: HTTP 403",),
+            reintentable=False,
+        )
+
+    caso = ProcesarBusqueda(
+        repositorio_busquedas=repositorio,
+        repositorio_metricas=MetricasFake(),
+        buscar=buscar,
+    )
+
+    await caso.ejecutar(_busqueda(("dia",)))
+
+    final = [motivo for motivo in repositorio.motivos if motivo[0] == "fallida"]
+    assert final, "el job debería quedar fallido"
+    assert final[0][1] == "error del proveedor de LLM: HTTP 403"
+    assert final[0][2] is False
+
+
+@pytest.mark.asyncio
+async def test_un_fallo_reintentable_lo_dice() -> None:
+    """Un error transitorio del proveedor sí se puede reintentar."""
+    repositorio = BusquedasFake()
+
+    async def buscar(query: str, cadena: str) -> ResultadoBusqueda:
+        return ResultadoBusqueda(
+            estado="rechazado",
+            motivos=("error del proveedor de LLM: HTTP 502",),
+            reintentable=True,
+        )
+
+    caso = ProcesarBusqueda(
+        repositorio_busquedas=repositorio,
+        repositorio_metricas=MetricasFake(),
+        buscar=buscar,
+    )
+
+    await caso.ejecutar(_busqueda(("dia",)))
+
+    final = [motivo for motivo in repositorio.motivos if motivo[0] == "fallida"]
+    assert final
+    assert final[0][2] is True

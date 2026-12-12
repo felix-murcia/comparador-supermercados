@@ -50,3 +50,11 @@ CVE-2026-64649
 GHSA-8h8q-6873-q5fj
 GHSA-h25m-26qc-wcjf
 GHSA-q4gf-8mx6-v5v3
+
+# Next.js 14.2.35, avisos revisados el 2026-12-12. Corregidos en 15.5.28.
+# GHSA-2464-fhr4-w9xw  RCE en el optimizador de imágenes. Requiere glibc y el
+#                      optimizador activo: imagen Alpine (musl) e
+#                      `images.unoptimized: true`.
+# CVE-2026-94482       DoS con Server Actions. La app no define ninguna.
+GHSA-2464-fhr4-w9xw
+CVE-2026-94482

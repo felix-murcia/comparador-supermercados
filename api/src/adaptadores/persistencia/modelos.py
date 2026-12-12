@@ -177,6 +177,9 @@ class BusquedaModelo(Base):
         DateTime(timezone=True), server_default=text("now()")
     )
     completado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Motivo del fallo y si conviene reintentarlo (ver migración 0005).
+    motivo: Mapped[str | None] = mapped_column(Text)
+    reintentable: Mapped[bool | None] = mapped_column(Boolean)
 
 
 class ListaModelo(Base):

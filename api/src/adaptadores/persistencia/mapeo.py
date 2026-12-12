@@ -86,6 +86,8 @@ def busqueda_desde_modelo(modelo: BusquedaModelo) -> Busqueda:
         usuario_id=modelo.usuario_id,
         provincia=modelo.provincia,
         completado_en=modelo.completado_en,
+        motivo=modelo.motivo,
+        reintentable=modelo.reintentable,
     )
 
 

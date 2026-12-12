@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { signOut } from "next-auth/react";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -10,10 +11,21 @@ import { t } from "@/lib/i18n";
 import type { NombreIcono } from "@/components/ui/Icono";
 
 const ENLACES: { href: string; clave: string; icono: NombreIcono }[] = [
-  { href: "/buscar", clave: "menu.buscar", icono: "buscar" },
+  // La portada es el buscador: el menú lleva al formulario, no a la
+  // página de resultados, que solo tiene sentido con una búsqueda hecha.
+  { href: "/", clave: "menu.buscar", icono: "buscar" },
   { href: "/listas", clave: "menu.listas", icono: "listas" },
   { href: "/perfil", clave: "menu.perfil", icono: "perfil" },
 ];
+
+/** Si un enlace del menú está activo en la ruta actual. */
+function esActivo(href: string, pathname: string): boolean {
+  if (href === "/") {
+    // La portada y sus resultados (búsqueda) son la misma sección.
+    return pathname === "/" || pathname.startsWith("/buscar");
+  }
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 /** Clase del enlace de navegación, con o sin estado activo. */
 function claseEnlace(activo: boolean) {
@@ -40,7 +52,13 @@ export function AppShell({
   usuario: string | null;
 }) {
   const [abierto, setAbierto] = useState(false);
+  const [abiertoSesion, setAbiertoSesion] = useState(false);
   const pathname = usePathname();
+
+  async function cerrarSesion() {
+    setAbiertoSesion(false);
+    await signOut({ callbackUrl: "/login" });
+  }
 
   useEffect(() => {
     setAbierto(false);
@@ -53,8 +71,7 @@ export function AppShell({
       </p>
       <ul className="space-y-0.5">
         {ENLACES.map((enlace) => {
-          const activo =
-            pathname === enlace.href || pathname.startsWith(`${enlace.href}/`);
+          const activo = esActivo(enlace.href, pathname);
           return (
             <li key={enlace.href}>
               <Link
@@ -76,8 +93,33 @@ export function AppShell({
   );
 
   const pie = usuario ? (
-    <div className="border-t border-borde p-3">
-      <p className="truncate text-sm text-texto">{usuario}</p>
+    <div className="border-t border-borde p-3 relative">
+      <button
+        type="button"
+        onClick={() => setAbiertoSesion((v) => !v)}
+        aria-expanded={abiertoSesion}
+        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-texto transition-colors hover:bg-superficie"
+      >
+        <span className="truncate">{usuario}</span>
+        <Icono
+          nombre="menu"
+          className={`ml-auto h-4 w-4 shrink-0 transition-transform duration-200 ${
+            abiertoSesion ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+      {abiertoSesion && (
+        <div className="absolute bottom-full left-3 right-3 z-50 mb-1 rounded-lg border border-borde bg-white py-1 shadow-sm">
+          <button
+            type="button"
+            onClick={cerrarSesion}
+            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-error transition-colors hover:bg-error-suave"
+          >
+            <Icono nombre="cerrar" className="h-4 w-4 shrink-0" />
+            <span>{t("menu.cerrar_sesion")}</span>
+          </button>
+        </div>
+      )}
     </div>
   ) : null;
 

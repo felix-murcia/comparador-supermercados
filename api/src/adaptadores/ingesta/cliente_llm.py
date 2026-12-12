@@ -94,18 +94,21 @@ class ClienteOpenAICompatible:
         api_key: str,
         modelo: str,
         motor_busqueda: str = "",
+        url_app: str = "",
     ) -> None:
         self._cliente_http = cliente_http
         self._base_url = base_url.rstrip("/")
         self._api_key = api_key
         self._modelo = modelo
         self._motor_busqueda = motor_busqueda
+        self._url_app = url_app
 
     def _cabeceras(self) -> dict[str, str]:
         cabeceras = {"Authorization": f"Bearer {self._api_key}"}
         if "openrouter.ai" in self._base_url:
             # OpenRouter recomienda identificar la aplicación.
-            cabeceras["HTTP-Referer"] = "https://demo.sagarebel.com"
+            if self._url_app:
+                cabeceras["HTTP-Referer"] = self._url_app
             cabeceras["X-Title"] = "Comparador de Precios"
         return cabeceras
 
@@ -214,6 +217,7 @@ def crear_cliente_llm(
     cliente_http: httpx.AsyncClient,
     base_url: str | None = None,
     motor_busqueda: str = "",
+    url_app: str = "",
 ) -> ClienteLLM:
     """Construye el cliente del proveedor configurado.
 
@@ -242,4 +246,5 @@ def crear_cliente_llm(
         api_key=api_key,
         modelo=modelo,
         motor_busqueda=motor_busqueda,
+        url_app=url_app,
     )

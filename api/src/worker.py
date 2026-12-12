@@ -76,6 +76,7 @@ def _productor() -> LLMProductor:
         cliente_http=_cliente(),
         base_url=settings.llm_base_url or None,
         motor_busqueda=settings.llm_motor_busqueda,
+        url_app=settings.web_base_url,
     )
     return LLMProductor(cliente_llm, max_intentos=settings.llm_max_intentos)
 
