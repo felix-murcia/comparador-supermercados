@@ -74,7 +74,7 @@ python --version
 ### 1. Clonar el repo
 
 ```bash
-git clone <url-del-repo> comparador-precios
+git clone https://github.com/felix-murcia/comparador-supermercados.git comparador-precios
 cd comparador-precios
 ```
 
@@ -298,7 +298,7 @@ docker compose --env-file .env -f infra/docker-compose.base.yml -f infra/docker-
 
 ### Plantillas de Kubernetes (futuro)
 
-`infra/k8s/` tiene los manifiestos **preparedos para desplegar en el futuro, pero el MVP no los usa** (el despliegue actual es con Docker Compose en un VPS). No hay cluster configurado: son plantillas de referencia.
+`infra/k8s/` tiene los manifiestos **preparados para desplegar en el futuro, pero el MVP no los usa** (el despliegue actual es con Docker Compose en un VPS). No hay cluster configurado: son plantillas de referencia.
 
 | Fichero | Contenido |
 |----------|-----------|
@@ -468,7 +468,7 @@ docker compose --env-file .env -f infra/docker-compose.base.yml -f infra/docker-
 
 ```bash
 # En el servidor
-git clone <url-del-repo> /opt/comparador
+git clone https://github.com/felix-murcia/comparador-supermercados.git /opt/comparador
 cd /opt/comparador
 cp .env.example .env
 # Editar .env con valores de producción:
@@ -601,9 +601,9 @@ Proyecto personal en fase MVP. Si quieres contribuir:
 
 ## Contacto
 
-- **Maintainer**: [por definir]
-- **Issues**: [url del repo]/issues
-- **Discusiones**: [url del repo]/discussions
+- **Maintainer**: [@felix-murcia](https://github.com/felix-murcia)
+- **Issues**: https://github.com/felix-murcia/comparador-supermercados/issues
+- **Discusiones**: https://github.com/felix-murcia/comparador-supermercados/discussions
 
 ---
 
