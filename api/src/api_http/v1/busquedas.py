@@ -89,6 +89,8 @@ class EstadoBusquedaResponse(BaseModel):
     progreso: int
     resultados_parciales: list[dict[str, Any]] = Field(default_factory=list)
     completado_en: datetime | None = None
+    motivo: str | None = None
+    reintentable: bool | None = None
 
 
 async def get_crear_busqueda(sesion: SessionRW) -> CrearBusqueda:

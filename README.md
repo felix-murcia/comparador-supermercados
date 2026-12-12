@@ -48,24 +48,6 @@ Aplicación web para comparar precios de productos de supermercados en España (
 | CI/CD | GitHub Actions |
 | Observabilidad | Sentry + UptimeRobot |
 
-Detalle completo en [`docs/decisions.md`](docs/decisions.md) (ADR-001).
-
----
-
-## Documentación
-
-Antes de tocar código, lee en este orden:
-
-| Documento | Qué contiene |
-|-----------|--------------|
-| [`AGENTS.md`](AGENTS.md) | Contrato operativo para agentes de IA (reglas, flujo, checklist) |
-| [`docs/PLAN.md`](docs/PLAN.md) | Requisitos de negocio y plan de acción (fuente de verdad) |
-| [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | Convenciones de código, nombres, estructura, testing |
-| [`docs/decisions.md`](docs/decisions.md) | ADRs (el "por qué" de cada decisión arquitectónica) |
-| [`docs/BACKLOG.md`](docs/BACKLOG.md) | Tareas ejecutables por épicas con dependencias |
-
-**Regla**: si algo no está en estos documentos, no existe. Si necesitas una decisión nueva, propón un ADR antes de implementar.
-
 ---
 
 ## Requisitos previos
@@ -432,11 +414,6 @@ docker compose --env-file .env -f infra/docker-compose.base.yml -f infra/docker-
 /
 ├── AGENTS.md                  ← contrato operativo para agentes
 ├── README.md                  ← este archivo
-├── docs/
-│   ├── PLAN.md                ← plan de acción y requisitos
-│   ├── CONVENTIONS.md         ← convenciones de código
-│   ├── decisions.md           ← ADRs
-│   └── BACKLOG.md             ← tareas ejecutables
 ├── api/                       ← backend FastAPI
 │   ├── src/
 │   │   ├── dominio/           ← entidades + reglas (sin frameworks)
@@ -487,7 +464,7 @@ docker compose --env-file .env -f infra/docker-compose.base.yml -f infra/docker-
 
 ### Deploy en prod (VPS)
 
-**Requisitos**: servidor con Docker, dominio apuntando al servidor y puertos 80/443 abiertos (o un túnel tipo cloudflared delante).
+**Requisitos**: servidor con Docker, dominio apuntando al servidor y puertos 80/443 abiertos (o un proxy delante que termine el TLS).
 
 ```bash
 # En el servidor
@@ -502,7 +479,7 @@ docker compose --env-file .env -f infra/docker-compose.base.yml -f infra/docker-
 docker compose --env-file .env -f infra/docker-compose.base.yml -f infra/docker-compose.prod.yml exec api alembic upgrade head
 ```
 
-**Backups**: el servicio `backup` del compose hace un `pg_dump` comprimido diario y aplica la retención (7 días por defecto). Ver `docs/PLAN.md` §RNF-06.
+**Backups**: el servicio `backup` del compose hace un `pg_dump` comprimido diario y aplica la retención (7 días por defecto).
 
 **No commitear** el `.env` de prod. En el servidor, permisos `600`:
 
@@ -510,33 +487,19 @@ docker compose --env-file .env -f infra/docker-compose.base.yml -f infra/docker-
 chmod 600 .env
 ```
 
-#### Publicar detrás de un túnel (cloudflared)
+#### Publicar detrás de un proxy que termina el TLS
 
-Si el servidor ya está detrás de un túnel de Cloudflare, el Caddy interno sirve en claro y el túnel termina el TLS:
+Si delante hay un proxy o túnel que ya termina el TLS, el Caddy interno puede servir en claro:
 
 ```bash
 # .env
-DOMAIN=demo.aplication.com
-WEB_BASE_URL=https://demo.aplication.com
-CADDY_SITE_ADDRESS=":80"        # sin TLS: lo aporta el túnel
-HTTP_PORT=8088                   # el 80 del host lo ocupa el proxy principal
+DOMAIN=precios.example.com
+WEB_BASE_URL=https://precios.example.com
+CADDY_SITE_ADDRESS=":80"        # sin TLS: lo aporta el proxy
+HTTP_PORT=<puerto libre>
 ```
 
-Y en la configuración del túnel, una regla que apunte al Caddy:
-
-```yaml
-ingress:
-  - hostname: demo.aplication.com
-    service: http://localhost:8088
-    originRequest:
-      noTLSVerify: true
-```
-
-El proxy del host (nginx-proxy-manager) debe apuntar ese hostname al Caddy:
-
-```
-demo.aplication.com → http://172.17.0.1:8088
-```
+El proxy debe encaminar el dominio a ese puerto.
 
 #### OAuth con el dominio público
 
@@ -544,8 +507,8 @@ Las apps de Google y Microsoft se registran con estas URL de callback, que son l
 
 | Proveedor | URL de callback |
 |-----------|-----------------|
-| Google | `https://demo.aplication.com/api/auth/callback/google` |
-| Microsoft | `https://demo.aplication.com/api/auth/callback/microsoft` |
+| Google | `https://precios.example.com/api/auth/callback/google` |
+| Microsoft | `https://precios.example.com/api/auth/callback/microsoft` |
 
 y los mismos valores en `GOOGLE_CLIENT_ID/SECRET` y `MICROSOFT_CLIENT_ID/SECRET` del `.env`.
 
@@ -564,7 +527,7 @@ Son dos zonas porque la web consulta el estado cada 1,5 s mientras espera (ADR-0
 
 ## Flujo de trabajo (desarrollo)
 
-1. **Lee** `AGENTS.md` y el issue correspondiente en `docs/BACKLOG.md`.
+1. **Lee** `AGENTS.md` y el issue correspondiente.
 2. **Crea rama**: `feat/epica-X-descripcion` o `fix/descripcion`.
 3. **Implementa** con tests.
 4. **Verifica** localmente:
@@ -581,8 +544,6 @@ Son dos zonas porque la web consulta el estado cada 1,5 s mientras espera (ADR-0
    ```
 6. **Abre PR** con descripción: qué, por qué, cómo probar.
 7. **CI verde** obligatorio antes de merge.
-8. **Actualiza** `docs/BACKLOG.md` marcando la tarea `[x]`.
-9. Si tomaste una decisión nueva → **ADR** en `docs/decisions.md`.
 
 Detalle completo en `AGENTS.md` §4.
 
@@ -614,8 +575,6 @@ Si detectas una vulnerabilidad, **no abras un issue público**. Contacta al main
 | 7 — Calidad y operación | ✅ Completada | 6/6 |
 | 8 — Escala (post-MVP) | ⚪ Futuro | — |
 
-Detalle en [`docs/BACKLOG.md`](docs/BACKLOG.md).
-
 ---
 
 ## Roadmap (post-MVP)
@@ -627,15 +586,13 @@ Detalle en [`docs/BACKLOG.md`](docs/BACKLOG.md).
 - Alertas de bajada de precio.
 - Comparativa de cestas predefinidas (despensa básica, vegana, sin gluten).
 
-Priorización en `docs/PLAN.md` §8 (Épica 8).
-
 ---
 
 ## Contribuir
 
 Proyecto personal en fase MVP. Si quieres contribuir:
 
-1. Lee `AGENTS.md` y `docs/CONVENTIONS.md`.
+1. Lee `AGENTS.md`.
 2. Abre un issue describiendo el cambio antes de implementar.
 3. Sigue el flujo de trabajo de la sección anterior.
 4. Un PR = un issue. No mezcles refactor con feature.
@@ -652,4 +609,4 @@ Proyecto personal en fase MVP. Si quieres contribuir:
 
 ## Licencia
 
-[MIT](LICENSE) — ver el fichero `LICENSE` para el texto completo.
+[MIT](LICENSE) — ver el fichero `LICENSE` para el texto completo.

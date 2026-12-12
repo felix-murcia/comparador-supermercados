@@ -88,9 +88,7 @@ class ProcesarBusqueda:
         )
         return estado
 
-    async def _procesar_cadena(
-        self, query: str, cadena: str
-    ) -> ResultadoBusqueda:
+    async def _procesar_cadena(self, query: str, cadena: str) -> ResultadoBusqueda:
         try:
             resultado = await self._buscar(query, cadena)
         except Exception as error:  # noqa: BLE001 - una cadena no tumba el job

@@ -38,3 +38,6 @@ secrets/
 Thumbs.db
 .idea/
 .vscode/
+
+# Documentación interna
+docs/

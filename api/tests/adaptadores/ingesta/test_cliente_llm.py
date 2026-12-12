@@ -255,3 +255,30 @@ async def test_sin_motor_de_busqueda_no_manda_plugins() -> None:
     cuerpo = capturado["cuerpo"]
     assert isinstance(cuerpo, dict)
     assert "plugins" not in cuerpo
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("url_app", "referer"),
+    [("https://precios.example.com", "https://precios.example.com"), ("", None)],
+)
+async def test_openrouter_identifica_la_app_con_la_url_configurada(
+    url_app: str, referer: str | None
+) -> None:
+    peticiones: list[httpx.Request] = []
+
+    def manejador(request: httpx.Request) -> httpx.Response:
+        peticiones.append(request)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
+
+    cliente = crear_cliente_llm(
+        proveedor="openrouter",
+        api_key="clave",
+        modelo="modelo:online",
+        cliente_http=_cliente(httpx.MockTransport(manejador)),
+        url_app=url_app,
+    )
+
+    await cliente.completar("prompt")
+
+    assert peticiones[0].headers.get("HTTP-Referer") == referer
