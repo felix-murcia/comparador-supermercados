@@ -75,7 +75,16 @@ export function AppShell({
       if (!destino.closest("[data-menu-sesion]")) setAbiertoSesion(false);
     }
     function alTeclear(evento: KeyboardEvent) {
-      if (evento.key === "Escape") setAbiertoSesion(false);
+      if (evento.key !== "Escape") return;
+      setAbiertoSesion(false);
+      // La opción enfocada desaparece con el menú: el foco vuelve al botón
+      // que lo abrió, el de la copia del pie que está visible.
+      const botones = document.querySelectorAll<HTMLButtonElement>(
+        "[data-menu-sesion] > button",
+      );
+      Array.from(botones)
+        .find((boton) => boton.getClientRects().length > 0)
+        ?.focus();
     }
 
     document.addEventListener("pointerdown", alPulsar);
