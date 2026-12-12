@@ -62,7 +62,29 @@ export function AppShell({
 
   useEffect(() => {
     setAbierto(false);
+    setAbiertoSesion(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!abiertoSesion) return;
+
+    // El pie se dibuja dos veces (escritorio y móvil): se localiza por
+    // atributo porque una sola ref solo apuntaría a una de las copias.
+    function alPulsar(evento: PointerEvent) {
+      const destino = evento.target as Element;
+      if (!destino.closest("[data-menu-sesion]")) setAbiertoSesion(false);
+    }
+    function alTeclear(evento: KeyboardEvent) {
+      if (evento.key === "Escape") setAbiertoSesion(false);
+    }
+
+    document.addEventListener("pointerdown", alPulsar);
+    document.addEventListener("keydown", alTeclear);
+    return () => {
+      document.removeEventListener("pointerdown", alPulsar);
+      document.removeEventListener("keydown", alTeclear);
+    };
+  }, [abiertoSesion]);
 
   const navegacion = (
     <>
@@ -93,7 +115,7 @@ export function AppShell({
   );
 
   const pie = usuario ? (
-    <div className="border-t border-borde p-3 relative">
+    <div data-menu-sesion className="border-t border-borde p-3 relative">
       <button
         type="button"
         onClick={() => setAbiertoSesion((v) => !v)}
